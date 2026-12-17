@@ -201,6 +201,17 @@ Statusline helper for search count representation.
 Return ~
 `(string)`: Formatted statusline snippet or empty string if inactive.
 
+------------------------------------------------------------------------------
+                                                   *HlSearchLens.attach_keymaps*
+                              `M.attach_keymaps`()
+Attach search lens hooks to search and clear keymaps.
+
+Designed to run after `mini.basics` (v0.19.0+) initializes `mappings.search`
+and `mappings.basic` (`<C-c>`). Wrapping the upstream mappings preserves
+non-moving `*`/`#` (Normal & Visual), fold-opening `n`/`N` (`zv`), explicit
+`v:hlsearch`/`v:searchforward` sync with `mini.map`, and `<C-c>` clearing,
+while keeping the `[current/total]` virtual text lens synchronized.
+
 
 ==============================================================================
 ------------------------------------------------------------------------------

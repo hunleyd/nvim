@@ -1,5 +1,6 @@
 :PackTSUpdate	myconfig.txt	/*:PackTSUpdate*
 :PackUpdate	myconfig.txt	/*:PackUpdate*
+HlSearchLens.attach_keymaps	myconfig.txt	/*HlSearchLens.attach_keymaps*
 HlSearchLens.clear	myconfig.txt	/*HlSearchLens.clear*
 HlSearchLens.show	myconfig.txt	/*HlSearchLens.show*
 HlSearchLens.statusline	myconfig.txt	/*HlSearchLens.statusline*
