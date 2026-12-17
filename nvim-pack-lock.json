@@ -25,8 +25,8 @@
       "src": "https://github.com/marekh19/meowsoot.nvim"
     },
     "mini.nvim": {
-      "rev": "1098976ddda3cf00f50c1dda5eef10ccf463d9eb",
-      "src": "https://github.com/echasnovski/mini.nvim"
+      "rev": "f611abdd2ce4fc5851ff971b914848c98054fe46",
+      "src": "https://github.com/nvim-mini/mini.nvim"
     },
     "nui.nvim": {
       "rev": "de740991c12411b663994b2860f1a4fd0937c130",
