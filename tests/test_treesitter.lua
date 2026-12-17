@@ -72,4 +72,14 @@ T["Treesitter"]["vim.treesitter.select is provided in Neovim v0.12.3"] = functio
   MiniTest.expect.equality(has_select, true)
 end
 
+T["Treesitter"]["mini.bracketed multicursor does not shadow [m/]m function jumps"] = function()
+  local suffix = child.lua_get("require('mini.bracketed').config.multicursor.suffix")
+  MiniTest.expect.equality(suffix, "")
+
+  for _, lhs in ipairs({ "[m", "]m", "[M", "]M" }) do
+    local rhs = child.lua_get(string.format("vim.fn.maparg(%q, 'n')", lhs))
+    MiniTest.expect.equality(rhs:find("MiniBracketed", 1, true) == nil, true)
+  end
+end
+
 return T

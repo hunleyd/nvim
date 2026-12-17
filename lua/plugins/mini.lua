@@ -864,10 +864,15 @@ require("mini.basics").setup({
 -- mini.bracketed provides unified bracket mappings ( [ and ] ) for navigating
 -- common targets like buffers, diagnostics, treesitter nodes, etc.
 require("mini.bracketed").setup({
-  -- All targets are enabled by default with standard suffixes:
+  -- All other targets remain enabled with standard suffixes:
   -- b: Buffer, c: Comment, d: Diagnostic, f: File, i: Indent,
   -- j: Jump, l: Location, o: Oldfile, q: Quickfix, t: Treesitter,
   -- u: Undo, w: Window, x: Conflict, y: Yank
+  --
+  -- Disable the 0.19.0 multicursor target (default 'm') to avoid overwriting
+  -- nvim-treesitter-textobjects function navigation ([m, ]m, [M, ]M).
+  -- Native multicursor also requires Neovim >= 0.13.
+  multicursor = { suffix = "" },
 })
 
 -- -----------------------------------------------------------------------------
