@@ -105,13 +105,18 @@ function M.statusline()
 end
 
 -- -----------------------------------------------------------------------------
--- Normal Mode Search Jumps Keybindings
+-- Normal & Visual Mode Search Keybindings
 -- -----------------------------------------------------------------------------
 
+--- Create a fallback search jump handler for motions not managed by mini.basics.
+--- Executes the raw Normal-mode motion with count and updates the search lens.
+--- @param motion string: The Normal-mode search motion (e.g. "g*", "g#").
+--- @return function
+--- @private
 local function make_search_jump(motion)
   return function()
     local cnt = vim.v.count1
-    local ok, err = pcall(vim.cmd, "normal! " .. cnt .. motion)
+    local ok = pcall(vim.cmd, "normal! " .. cnt .. motion)
     if ok then
       M.show()
     else
@@ -120,12 +125,79 @@ local function make_search_jump(motion)
   end
 end
 
-vim.keymap.set("n", "n", make_search_jump("n"), { desc = "Next search match with lens", silent = true })
-vim.keymap.set("n", "N", make_search_jump("N"), { desc = "Previous search match with lens", silent = true })
-vim.keymap.set("n", "*", make_search_jump("*"), { desc = "Search forward for word under cursor with lens", silent = true })
-vim.keymap.set("n", "#", make_search_jump("#"), { desc = "Search backward for word under cursor with lens", silent = true })
-vim.keymap.set("n", "g*", make_search_jump("g*"), { desc = "Search forward (partial) with lens", silent = true })
-vim.keymap.set("n", "g#", make_search_jump("g#"), { desc = "Search backward (partial) with lens", silent = true })
+--- Wrap an existing keymap to invoke a lens hook while preserving its upstream
+--- implementation (supports both `expr = true` Lua callbacks and `<Cmd>` strings).
+--- @param mode string: Keymap mode ("n" or "x").
+--- @param lhs string: Left-hand side key sequence.
+--- @param hook_name string: Method name on `plugins.hlsearch_lens` ("show" or "clear").
+--- @param fallback_motion string|nil: Optional Normal-mode fallback if no existing map is found.
+--- @private
+local function wrap_existing_keymap(mode, lhs, hook_name, fallback_motion)
+  local existing = vim.fn.maparg(lhs, mode, false, true)
+  local desc = (existing and existing.desc) or ("Search " .. lhs .. " with lens")
+
+  -- Case 1: expr = true Lua callback (used by mini.basics for n and N).
+  -- Schedule the lens update so it runs right after Neovim executes the returned keys (e.g. 'nzv').
+  if existing and existing.callback and existing.expr == 1 then
+    local orig_cb = existing.callback
+    vim.keymap.set(mode, lhs, function()
+      local keys = orig_cb()
+      vim.schedule(function()
+        M[hook_name]()
+      end)
+      return keys
+    end, { expr = true, silent = true, desc = desc })
+    return
+  end
+
+  -- Case 2: String RHS (used by mini.basics for Normal/Visual */# and Normal <C-c>).
+  -- Append a synchronous <Cmd> call so the lens updates/clears in the same command sequence.
+  if existing and type(existing.rhs) == "string" and existing.rhs ~= "" then
+    local suffix = string.format('<Cmd>lua require("plugins.hlsearch_lens").%s()<CR>', hook_name)
+    if not existing.rhs:find("plugins.hlsearch_lens", 1, true) then
+      vim.keymap.set(mode, lhs, existing.rhs .. suffix, {
+        silent = true,
+        remap = existing.noremap == 0,
+        desc = desc,
+      })
+    end
+    return
+  end
+
+  -- Fallback: if mini.basics did not define the mapping, bind a direct search jump.
+  if fallback_motion then
+    vim.keymap.set(mode, lhs, make_search_jump(fallback_motion), {
+      desc = desc,
+      silent = true,
+    })
+  end
+end
+
+--- Attach search lens hooks to search and clear keymaps.
+---
+--- Designed to run after `mini.basics` (v0.19.0+) initializes `mappings.search`
+--- and `mappings.basic` (`<C-c>`). Wrapping the upstream mappings preserves
+--- non-moving `*`/`#` (Normal & Visual), fold-opening `n`/`N` (`zv`), explicit
+--- `v:hlsearch`/`v:searchforward` sync with `mini.map`, and `<C-c>` clearing,
+--- while keeping the `[current/total]` virtual text lens synchronized.
+--- @tag HlSearchLens.attach_keymaps
+function M.attach_keymaps()
+  -- Wrap mini.basics search mappings (or fall back to direct motions).
+  wrap_existing_keymap("n", "n", "show", "n")
+  wrap_existing_keymap("n", "N", "show", "N")
+  wrap_existing_keymap("n", "*", "show", "*")
+  wrap_existing_keymap("n", "#", "show", "#")
+  wrap_existing_keymap("x", "*", "show", nil)
+  wrap_existing_keymap("x", "#", "show", nil)
+
+  -- Partial word searches are not mapped by mini.basics; handle them directly.
+  vim.keymap.set("n", "g*", make_search_jump("g*"), { desc = "Search forward (partial) with lens", silent = true })
+  vim.keymap.set("n", "g#", make_search_jump("g#"), { desc = "Search backward (partial) with lens", silent = true })
+
+  -- Wrap mini.basics Normal-mode <C-c> ("Stop, clear, redraw") so clearing
+  -- search highlights also clears the search lens extmark immediately.
+  wrap_existing_keymap("n", "<C-c>", "clear", nil)
+end
 
 -- -----------------------------------------------------------------------------
 -- Lifecycle & Auto-Cleanup Autocommands

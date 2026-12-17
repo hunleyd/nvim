@@ -141,4 +141,44 @@ T["SearchLens"]["works across different buftypes gracefully"] = function()
   MiniTest.expect.equality(term_marks, 0)
 end
 
+T["SearchLens"]["integrates with mini.basics non-moving */# and shows lens"] = function()
+  child.lua([[
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "alpha one",
+      "alpha two",
+      "alpha three",
+    })
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  ]])
+
+  -- Press * in Normal mode: mini.basics keeps cursor on line 1, hlsearch_lens shows [1/3]
+  child.type_keys("*")
+  local pos = child.api.nvim_win_get_cursor(0)
+  MiniTest.expect.equality(pos[1], 1)
+
+  local extmarks = child.lua_get("vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace('hlsearch_lens'), 0, -1, { details = true })")
+  MiniTest.expect.equality(#extmarks, 1)
+  MiniTest.expect.equality(extmarks[1][4].virt_text[1][1], " [1/3]")
+
+  -- Press n: jumps to line 2 and updates lens to [2/3]
+  child.type_keys("n")
+  child.api.nvim_command("sleep 20m")
+  local pos_next = child.api.nvim_win_get_cursor(0)
+  MiniTest.expect.equality(pos_next[1], 2)
+
+  local extmarks_next = child.lua_get("vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace('hlsearch_lens'), 0, -1, { details = true })")
+  MiniTest.expect.equality(#extmarks_next, 1)
+  MiniTest.expect.equality(extmarks_next[1][4].virt_text[1][1], " [2/3]")
+
+  -- Press <C-c> in Normal mode: mini.basics clears hlsearch and hlsearch_lens clears extmark immediately
+  child.type_keys("<C-c>")
+  local hl_state = child.lua_get("vim.v.hlsearch")
+  MiniTest.expect.equality(hl_state, 0)
+
+  local extmarks_cleared = child.lua_get("#vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace('hlsearch_lens'), 0, -1, {})")
+  MiniTest.expect.equality(extmarks_cleared, 0)
+end
+
 return T

@@ -100,6 +100,10 @@ require("plugins.hardtime")
 -- mini.nvim: Collection of minimal, high-quality Lua modules.
 require("plugins.mini")
 
+-- Re-attach hlsearch_lens wrappers after mini.basics initializes its v0.19.0
+-- search mappings (n, N, *, #) and Normal-mode <C-c> clear mapping.
+require("plugins.hlsearch_lens").attach_keymaps()
+
 -- -----------------------------------------------------------------------------
 -- Commands: Plugin Management
 -- -----------------------------------------------------------------------------

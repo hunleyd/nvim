@@ -841,14 +841,18 @@ require("mini.basics").setup({
   },
   -- Mappings management.
   mappings = {
-    -- Enable basic sane mappings (Ctrl+S to save, etc.).
+    -- Enable basic sane mappings (Ctrl+S to save, <C-c> stop/clear/redraw, gY/gP clipboard, etc.).
     basic = true,
-    -- Enable option toggles (prefix: '\').
-    option_toggles = true,
+    -- Prefix for mappings that toggle common options ('wrap', 'spell', ...).
+    option_toggle_prefix = [[\]],
     -- Window navigation/resize mappings.
     windows = true,
-    -- DISALBED: Moving cursor in Insert mode is not standard Vim.
-    move = false,
+    -- DISABLED: Moving cursor in Insert/Command/Terminal mode with Alt is not standard Vim.
+    move_with_alt = false,
+    -- Improved search mappings: non-moving */# (Normal & Visual) and fold-opening n/N (zv),
+    -- plus explicit v:hlsearch / v:searchforward updates for better mini.map integration.
+    -- Wrapped by plugins.hlsearch_lens after setup to preserve [current/total] virtual text.
+    search = true,
   },
   -- Autocommands management.
   autocommands = {
